@@ -128,6 +128,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .qa div{display:flex;flex-direction:column;gap:2px}
 .qa b{font-weight:700}
 .callout{border-left:3px solid var(--accent2);padding:8px 12px;background:var(--surface-2);border-radius:0 10px 10px 0;font-size:.9rem}
+.mvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mvrow .chip{flex:1 1 160px}
+.nudge{min-height:38px;padding:6px 12px;font-size:.85rem}
 </style>
 
 <nav class="topbar" aria-label="ページ切り替え">
@@ -254,8 +257,21 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <p class="callout">保存が終わると、スタジオの⑤に入れ方の案内が出ます。</p>
   </section>
 
+  <section class="panel" id="m-mv" data-toc="MV作り">
+    <h2><span class="n">8</span>別の動画と合わせる（MV作り）</h2>
+    <p>ボイスメモで録った歌に、別に撮った映像を合わせて1本の動画にできます。</p>
+    <ol>
+      <li>①で録音を読み込んで、③④で音を仕上げる</li>
+      <li>⑥の <span class="kbd">動画を選ぶ</span> で、合わせたい動画を選ぶ</li>
+      <li>動画に歌声が入っていれば、自動でタイミングを合わせます。ずれていたら <span class="kbd">自動で合わせる</span> を押すか、<span class="kbd">−0.05秒</span> <span class="kbd">＋0.05秒</span> とスライダーで調整</li>
+      <li>▶で再生して、口の動きと音が合っているか確認</li>
+      <li><span class="kbd">この動画で保存</span> → 準備ができたら <span class="kbd">動画を保存する</span></li>
+    </ol>
+    <p class="callout">自動で合わせるには、動画にも同じ歌の音が入っている必要があります。音なしの映像や、別の曲を流した映像のときは、手で調整してください。動画の長さに合わせて書き出すので、音が長いときは途中で切れます。</p>
+  </section>
+
   <section class="panel" id="m-faq" data-toc="困ったとき">
-    <h2><span class="n">8</span>困ったとき</h2>
+    <h2><span class="n">9</span>困ったとき</h2>
     <div class="qa">
       <div><b>音が出ない</b><span>iPhoneのマナーモード（消音スイッチ）をオフにしてください。</span></div>
       <div><b>動画が読み込めない</b><span>出てきたメッセージを控えて教えてください。写真アプリで動画を「複製」してから選ぶと読み込めることもあります。</span></div>
@@ -367,6 +383,42 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <li>アプリとして使うなら、Safariでこのページを開いて「共有 → ホーム画面に追加」。</li>
     </ul>
   </section>
+
+  <section class="panel" aria-labelledby="h-mv" id="mvPanel">
+    <h2 id="h-mv"><span class="n">6</span>別の動画と合わせる</h2>
+    <p class="small muted">仕上げた音声を、別に撮った動画の音として使えます。MV作りに。映像には手を加えないので画質も落ちません。</p>
+    <div class="mvrow">
+      <label class="btn primary" for="mvFile">動画を選ぶ</label>
+      <input id="mvFile" type="file" accept="video/*,.mov,.mp4,.m4v">
+      <span class="chip" id="mvInfo">まだ動画が選ばれていません</span>
+    </div>
+    <div id="mvBody" hidden>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="video-box"><video id="mvVid" playsinline muted preload="auto"></video></div>
+        <div class="transport">
+          <button class="play" id="mvPlay" aria-label="再生">
+            <svg id="mvIcPlay" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>
+            <svg id="mvIcPause" viewBox="0 0 24 24" hidden><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>
+          </button>
+          <span class="time mono" id="mvTime">0:00 / 0:00</span>
+        </div>
+        <input type="range" id="mvSeek" min="0" max="1" step="0.01" value="0" aria-label="再生位置" style="width:100%;accent-color:var(--accent)">
+        <div class="ctl"><label for="mvOffset">音のタイミング</label><output id="o-mvOffset"></output>
+          <input type="range" id="mvOffset" min="-30" max="30" step="0.01">
+          <span class="hint">プラスにすると音が遅れて始まり、マイナスにすると音が先に進みます。</span></div>
+        <div class="mvrow">
+          <button class="nudge" id="mvNudgeM" type="button">−0.05秒</button>
+          <button class="nudge" id="mvAuto" type="button">自動で合わせる</button>
+          <button class="nudge" id="mvNudgeP" type="button">＋0.05秒</button>
+        </div>
+        <div class="ctl"><label for="mvMix">動画の元の音</label><output id="o-mvMix"></output>
+          <input type="range" id="mvMix" min="0" max="100" step="1" value="0">
+          <span class="hint">0%なら仕上げた音だけ。少し混ぜると、その場の空気感や拍手が残ります。</span></div>
+        <button id="mvSave" class="primary" type="button">この動画で保存（.mp4）</button>
+        <div class="busy" id="busy3" hidden><span id="busy3Txt"></span><div class="bar"><span id="busy3Bar"></span></div></div>
+      </div>
+    </div>
+  </section>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -387,6 +439,7 @@ const S = {
   playing: false, offset: 0, startedAt: 0,
   ab: 'after', nrToken: 0, busy: false
 };
+const MV = { file:null, mv:null, vt:null, url:null, dur:0, vbuf:null, offset:0, mix:0, playing:false, src:null, vsrc:null, vgain:null, t0:0, pos:0 };
 const P = { nr: 55, clarity: 50, body: 50, punch: 50, wet: 24, decay: 2.2, bright: 55, predelay: 24, echo: 0, echoTime: 320, preset: 'hall' };
 const PRESETS = {
   off:     { label: 'なし',     wet: 0,  decay: 1.0, bright: 50, predelay: 10, echo: 0,  echoTime: 300 },
@@ -557,6 +610,7 @@ const pos=()=> S.playing ? Math.min(duration(), AC.currentTime-S.startedAt) : S.
 function stopSources(){ [srcP,srcO].forEach(s=>{ if(s){ s.onended=null; try{s.stop();}catch(e){} s.disconnect(); } }); srcP=srcO=null; }
 async function play(){
   if(!S.clean) return;
+  mvStop();
   ensureCtx(); if(AC.state!=='running') await AC.resume();
   stopSources();
   if(S.offset>=duration()-0.05) S.offset=0;
@@ -583,6 +637,7 @@ function updUI(){
   const ready=!!S.clean && !S.busy;
   $('playBtn').disabled=!S.clean;
   $('saveVideo').disabled=!ready||!S.isVideo; $('saveAudio').disabled=!ready; $('saveWav').disabled=!ready;
+  $('mvSave').disabled=!ready||!MV.vt; $('mvAuto').disabled=!ready||!MV.vbuf; $('mvPlay').disabled=!S.clean||!MV.vt;
   $('saveVideoNote').textContent=S.isVideo?'映像には手を加えず、音だけ仕上げ後に差し替え（.mp4）':'動画を読み込むと使えます。映像はそのまま、音だけ差し替え';
   updTime();
 }
@@ -966,7 +1021,10 @@ $('shareBtn').onclick=async()=>{
 };
 $('doneClose').onclick=()=>{ $('doneCard').hidden=true; pending=null; };
 
-async function saveBlob(filename, blob, kind){
+const doneHome=$('doneCard').parentElement, doneNext=$('doneCard').nextElementSibling;
+async function saveBlob(filename, blob, kind, host){
+  const card=$('doneCard');
+  if(host) host.appendChild(card); else doneHome.insertBefore(card, doneNext);
   const type=blob.type||(kind==='zip'?'application/zip':kind==='audio'?'audio/mp4':'video/mp4');
   let file=null; try{ file=new File([blob],filename,{type}); }catch(e){}
   pending={filename, blob, file, kind};
@@ -1085,6 +1143,124 @@ $('saveAudio').onclick=async()=>{
   busy2(false); lockSave(false);
   if(blob){ await saveBlob(outName('mp4'),blob,'audio'); return; }
   recordRealtime(false);
+};
+
+/* ---------- combine with another video (MV) ---------- */
+function busy3(on,txt,frac){ $('busy3').hidden=!on; if(txt) $('busy3Txt').textContent=txt; if(frac!=null) $('busy3Bar').style.width=(frac*100).toFixed(1)+'%'; }
+const fmtOff=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2)+' 秒';
+function mvOut(){
+  $('mvOffset').value=MV.offset; $('o-mvOffset').textContent=fmtOff(MV.offset);
+  $('mvMix').value=MV.mix; $('o-mvMix').textContent=MV.mix+'%';
+  $('mvSeek').max=Math.max(0.01,MV.dur); updUI();
+}
+const mvNow=()=> MV.playing ? Math.min(MV.dur, AC.currentTime-MV.t0) : MV.pos;
+function mvTime(){ const t=mvNow(); $('mvTime').textContent=fmt(t)+' / '+fmt(MV.dur); $('mvSeek').value=t; }
+function mvIcons(){ $('mvIcPlay').hidden=MV.playing; $('mvIcPause').hidden=!MV.playing; $('mvPlay').setAttribute('aria-label',MV.playing?'一時停止':'再生'); }
+function mvStop(){
+  if(MV.playing) MV.pos=mvNow();
+  MV.playing=false;
+  [MV.src,MV.vsrc].forEach(x=>{ if(x){ try{ x.stop(); }catch(e){} try{ x.disconnect(); }catch(e){} } });
+  MV.src=MV.vsrc=MV.vgain=null;
+  try{ $('mvVid').pause(); }catch(e){}
+  mvIcons();
+}
+async function mvPlay(){
+  if(!MV.vt||!S.clean) return;
+  pause(); ensureCtx(); if(AC.state!=='running') await AC.resume();
+  if(S.ab!=='after') $('abAfter').click();
+  mvStop(); if(MV.pos>=MV.dur-0.05) MV.pos=0;
+  const t=MV.pos, at=AC.currentTime+0.08, a=t-MV.offset;
+  const s=AC.createBufferSource(); s.buffer=S.clean; s.connect(chain.input);
+  if(a>=0){ if(a<S.clean.duration) s.start(at,a); } else s.start(at-a,0);
+  MV.src=s;
+  if(MV.vbuf&&MV.mix>0&&t<MV.vbuf.duration){ const vs=AC.createBufferSource(), g=AC.createGain(); vs.buffer=MV.vbuf; g.gain.value=MV.mix/100; vs.connect(g); g.connect(AC.destination); vs.start(at,t); MV.vsrc=vs; MV.vgain=g; }
+  const v=$('mvVid'); try{ v.currentTime=t; }catch(e){} v.play().catch(()=>{});
+  MV.t0=at-t; MV.playing=true; mvIcons(); mvLoop();
+}
+function mvLoop(){
+  if(!MV.playing) return;
+  const t=mvNow(); mvTime();
+  if(t>=MV.dur-0.02){ mvStop(); MV.pos=0; mvTime(); return; }
+  const v=$('mvVid'); if(!v.seeking && Math.abs(v.currentTime-t)>0.15){ try{ v.currentTime=t; }catch(e){} }
+  requestAnimationFrame(mvLoop);
+}
+function mvRestart(){ if(MV.playing){ mvStop(); mvPlay(); } }
+
+// Onset-strength envelope, normalized, at `rate` frames per second
+function onsetEnv(x,sr,rate){
+  const hop=Math.max(1,Math.round(sr/rate)), n=Math.floor(x.length/hop), e=new Float32Array(n); let prev=0;
+  for(let i=0;i<n;i++){ let s=0; const o=i*hop; for(let j=0;j<hop;j++){ const v=x[o+j]; s+=v*v; } const l=Math.log(1e-5+Math.sqrt(s/hop)); e[i]=Math.max(0,l-prev); prev=l; }
+  let m=0; for(let i=0;i<n;i++) m+=e[i]; m/=n||1; let sd=0; for(let i=0;i<n;i++){ e[i]-=m; sd+=e[i]*e[i]; } sd=Math.sqrt(sd/(n||1))||1; for(let i=0;i<n;i++) e[i]/=sd;
+  return e;
+}
+// score of lag L: video frame j lines up with audio frame j-L
+function lagScore(a,v,L,minN){ const j0=Math.max(0,L), j1=Math.min(v.length,a.length+L), n=j1-j0; if(n<minN) return null; let s=0; for(let j=j0;j<j1;j++) s+=v[j]*a[j-L]; return s/Math.sqrt(n); }
+async function mvAutoSync(quiet){
+  if(!MV.vbuf||!S.clean) return;
+  const run=++MV.syncRun; busy3(true,'タイミングを探しています…',0); await tick();
+  const am=S.clean.getChannelData(0), vm=toMono(MV.vbuf);
+  const R1=50, a=onsetEnv(am,S.clean.sampleRate,R1), v=onsetEnv(vm,MV.vbuf.sampleRate,R1), minN=R1*3;
+  let best=-Infinity, bestL=0, sum=0, sum2=0, cnt=0, k=0;
+  for(let L=-(a.length-minN); L<=v.length-minN; L++){
+    const sc=lagScore(a,v,L,minN); if(sc===null) continue;
+    sum+=sc; sum2+=sc*sc; cnt++; if(sc>best){ best=sc; bestL=L; }
+    if((++k&511)===0){ busy3(true,'タイミングを探しています…',k/(a.length+v.length)); await tick(); if(run!==MV.syncRun) return; }
+  }
+  if(!cnt){ busy3(false); if(!quiet) toast('動画か音声が短すぎて、自動で合わせられませんでした'); return; }
+  const mean=sum/cnt, sd=Math.sqrt(Math.max(1e-9,sum2/cnt-mean*mean)), conf=(best-mean)/sd;
+  // refine at 5 ms around the coarse match
+  const R2=200, a2=onsetEnv(am,S.clean.sampleRate,R2), v2=onsetEnv(vm,MV.vbuf.sampleRate,R2), c=bestL*R2/R1;
+  let b2=-Infinity, L2=c; for(let L=c-8; L<=c+8; L++){ const sc=lagScore(a2,v2,L,R2*3); if(sc!==null&&sc>b2){ b2=sc; L2=L; } }
+  busy3(false);
+  if(conf<5){ if(!quiet) toast('はっきり合う位置が見つかりませんでした。再生しながら手で調整してください'); return; }
+  MV.offset=Math.max(+$('mvOffset').min,Math.min(+$('mvOffset').max,L2/R2));
+  mvOut(); mvRestart();
+  toast('タイミングを自動で合わせました（'+fmtOff(MV.offset)+'）');
+}
+MV.syncRun=0;
+async function mvLoad(file){
+  mvStop(); ensureCtx(); AC.resume().catch(()=>{});
+  busy3(true,'動画を読み込み中…',0.1);
+  let mv=null, vt=null;
+  try{ mv=await parseMovie(file); vt=mv.tracks.find(t=>t.kind==='vide'&&t.chunks.length&&t.sizes.length); }catch(e){ console.warn('mv parse',e); }
+  if(!vt){ busy3(false); toast('この動画は使えませんでした。カメラで撮った .mov か .mp4 を選んでください'); return; }
+  let vbuf=null; try{ vbuf=await decodeViaADTS(file,f=>busy3(true,'動画の音を読み込み中…',f)); }catch(e){ console.warn('mv audio',e); }
+  if(MV.url) URL.revokeObjectURL(MV.url);
+  Object.assign(MV,{file,mv,vt,url:URL.createObjectURL(file),dur:mv.duration,vbuf,pos:0,offset:0});
+  $('mvVid').src=MV.url; $('mvBody').hidden=false;
+  $('mvInfo').textContent=file.name+'・'+fmt(mv.duration)+(vbuf?'':'・音なし');
+  const ad=S.clean?S.clean.duration:0;
+  $('mvOffset').min=-Math.ceil(ad); $('mvOffset').max=Math.ceil(mv.duration);
+  busy3(false); mvOut(); mvTime();
+  if(vbuf&&S.clean) await mvAutoSync(true);
+}
+$('mvFile').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f) mvLoad(f); });
+$('mvPlay').onclick=()=> MV.playing?mvStop():mvPlay();
+$('mvSeek').addEventListener('input',e=>{ MV.pos=+e.target.value; if(MV.playing){ mvStop(); MV.pos=+e.target.value; mvPlay(); } else { try{ $('mvVid').currentTime=MV.pos; }catch(err){} mvTime(); } });
+$('mvOffset').addEventListener('input',e=>{ MV.offset=+e.target.value; $('o-mvOffset').textContent=fmtOff(MV.offset); });
+$('mvOffset').addEventListener('change',mvRestart);
+$('mvNudgeM').onclick=()=>{ MV.offset=Math.round((MV.offset-0.05)*100)/100; mvOut(); mvRestart(); };
+$('mvNudgeP').onclick=()=>{ MV.offset=Math.round((MV.offset+0.05)*100)/100; mvOut(); mvRestart(); };
+$('mvAuto').onclick=()=>mvAutoSync(false);
+$('mvMix').addEventListener('input',e=>{ MV.mix=+e.target.value; $('o-mvMix').textContent=MV.mix+'%'; if(MV.vgain) MV.vgain.gain.setTargetAtTime(MV.mix/100,AC.currentTime,0.03); else mvRestart(); });
+$('mvSave').onclick=async()=>{
+  if(!MV.vt||!S.clean) return;
+  mvStop(); lockSave(true); busy3(true,'仕上げを書き出し中…',0.2); await tick();
+  let blob=null;
+  try{
+    const r=await renderFinal();
+    const N=Math.ceil(MV.dur*SR), L=new Float32Array(N), R=new Float32Array(N), off=Math.round(MV.offset*SR);
+    for(let i=Math.max(0,off);i<N;i++){ const k=i-off; if(k>=r.length) break; L[i]=r.L[k]; R[i]=r.R[k]; }
+    if(MV.vbuf&&MV.mix>0){ const g=MV.mix/100, c0=MV.vbuf.getChannelData(0), c1=MV.vbuf.numberOfChannels>1?MV.vbuf.getChannelData(1):c0, n=Math.min(N,MV.vbuf.length); for(let i=0;i<n;i++){ L[i]+=c0[i]*g; R[i]+=c1[i]*g; } }
+    let pk=0; for(let i=0;i<N;i++){ const x=Math.abs(L[i]), y=Math.abs(R[i]); if(x>pk) pk=x; if(y>pk) pk=y; }
+    if(pk>0.95){ const g=0.95/pk; for(let i=0;i<N;i++){ L[i]*=g; R[i]*=g; } }
+    busy3(true,'音声をエンコード中…',0.6); await tick();
+    const enc=await encodeAAC(L,R,SR);
+    if(enc){ busy3(true,'動画にまとめています…',0.9); await tick(); blob=await buildRemux(MV.file,MV.mv,MV.vt,enc,SR); }
+  }catch(e){ console.warn('mv save',e); }
+  busy3(false); lockSave(false);
+  if(blob){ await saveBlob((S.name||'acapella')+'_MV.mp4',blob,'video',$('mvPanel')); return; }
+  toast('この端末では動画の書き出しに対応していません。新しいiPhoneかパソコンで試してください');
 };
 
 /* ---------- studio / manual views ---------- */
