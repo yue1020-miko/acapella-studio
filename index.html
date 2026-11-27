@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-title" content="アカペラ仕上げ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700;900&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700;900&family=JetBrains+Mono:wght@500&family=Shippori+Mincho:wght@800&family=RocknRoll+One&family=Hachi+Maru+Pop&family=Yusei+Magic&family=Yuji+Syuku&family=DotGothic16&family=Rampart+One&display=swap">
 <style>
 /* Layout: one narrow working column like a mixing app — file → waveform/player → two control racks → save */
 :root{
@@ -333,7 +333,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <li>間奏で歌詞を消したいときは <span class="kbd">間奏（いまの行を消す）</span></li>
       <li>あとから、各行の <span class="kbd">−</span> <span class="kbd">＋</span> で0.1秒ずつ微調整できます。全体がずれているときは <span class="kbd">全部 −0.1秒</span> <span class="kbd">全部 ＋0.1秒</span></li>
     </ol>
-    <p>デザインは「黒帯」「シンプル」「ネオン」「カラオケ（歌に合わせて色が変わる）」から選べます。「次の行を小さく表示する」をオンにすると、次に歌う行も見えるので練習用の動画にも便利です。歌詞はこの端末に自動で保存されます。</p>
+    <p>デザインは「黒帯」「シンプル」「ネオン」「カラオケ（歌に合わせて色が変わる）」から選べます。フォントは、丸ゴシック・ゴシック・極太・明朝・ポップ・かわいい・手書き風・筆文字・ドット・立体の10種類から選べます（テロップも同じ10種類）。「次の行を小さく表示する」をオンにすると、次に歌う行も見えるので練習用の動画にも便利です。歌詞はこの端末に自動で保存されます。</p>
     <h3>カット・つなぎ合わせ</h3>
     <ul>
       <li><span class="kbd">✂ 再生位置で分割</span>：シーンを2つに切ります。いらない方は <span class="kbd">削除</span></li>
@@ -1426,6 +1426,33 @@ const TRANS={ none:'なし', fade:'フェード', cross:'クロス', slide:'ス�
 const ASPECTS={ source:'元のまま', '9:16':'縦 9:16', '16:9':'横 16:9', '1:1':'正方形 1:1', '4:5':'4:5' };
 const TPOS={ top:'上', center:'真ん中', bottom:'下' }, TSIZE={ s:'小', m:'中', l:'大' };
 const TSTYLE={ simple:'シンプル', box:'ピンク帯', neon:'ネオン', lyric:'歌詞（黒帯）' };
+const FONTS={
+  maru:{label:'丸ゴシック',fam:'Zen Maru Gothic',w:900},
+  gothic:{label:'ゴシック',fam:'Zen Kaku Gothic New',w:700},
+  bold:{label:'極太',fam:'Dela Gothic One',w:400},
+  mincho:{label:'明朝',fam:'Shippori Mincho',w:800},
+  pop:{label:'ポップ',fam:'RocknRoll One',w:400},
+  cute:{label:'かわいい',fam:'Hachi Maru Pop',w:400},
+  hand:{label:'手書き風',fam:'Yusei Magic',w:400},
+  brush:{label:'筆文字',fam:'Yuji Syuku',w:400},
+  dot:{label:'ドット',fam:'DotGothic16',w:400},
+  solid:{label:'立体',fam:'Rampart One',w:400}
+};
+const fontOf=k=>FONTS[k]||FONTS.maru;
+const fontCss=(k,px)=>{ const f=fontOf(k); return `${f.w} ${px}px "${f.fam}", "Hiragino Sans", sans-serif`; };
+const fontWaiting=new Set();
+// Google Fonts loads Japanese glyphs on demand; ask for the exact characters, then redraw once they arrive.
+function ensureFont(k,text){
+  const css=fontCss(k,40), key=css+'|'+text;
+  try{ if(document.fonts.check(css,text)) return true; }catch(e){ return true; }
+  if(!fontWaiting.has(key)){ fontWaiting.add(key); document.fonts.load(css,text).then(()=>{ fontWaiting.delete(key); if(!ED.playing) edRender(); }).catch(()=>fontWaiting.delete(key)); }
+  return false;
+}
+async function loadFontsFor(items){ try{ await Promise.all(items.filter(x=>x.text).map(x=>document.fonts.load(fontCss(x.font,40),x.text))); }catch(e){} }
+function fontRow(cur,onPick){
+  return h('div',{class:'presets',role:'group','aria-label':'フォント'},
+    Object.entries(FONTS).map(([k,f])=>{ ensureFont(k,f.label); return h('button',{type:'button','aria-pressed':String(k===cur),style:`font-family:"${f.fam}",sans-serif;font-weight:${f.w}`,on:{click:()=>onPick(k)}},f.label); }));
+}
 const fmt1=s=>{ s=Math.max(0,s||0); const m=Math.floor(s/60), x=s-m*60; return m+':'+(x<10?'0':'')+x.toFixed(1); };
 const studioReady=()=>!!S.clean && S.name!=='sample';
 const edMedia=id=>ED.media.find(m=>m.id===id);
@@ -1566,10 +1593,10 @@ function roundRect(ctx,x,y,w,hh,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcT
 function drawTexts(ctx,t,W,H){
   for(const x of ED.texts){
     if(t<x.start||t>x.end||!x.text.trim()) continue;
-    const a=Math.max(0,Math.min(1,(t-x.start)/0.25,(x.end-t)/0.25));
+    const a=ED.playing?Math.max(0,Math.min(1,(t-x.start)/0.25,(x.end-t)/0.25)):1;
     const px=Math.round(Math.min(W,H)*({s:0.045,m:0.065,l:0.095}[x.size]||0.065));
-    const fam=x.style==='neon'?'"Dela Gothic One"':'"Zen Maru Gothic"';
-    ctx.save(); ctx.globalAlpha=a; ctx.font=`${x.style==='neon'?400:900} ${px}px ${fam}, "Hiragino Sans", sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const fk=x.font||(x.style==='neon'?'bold':'maru'); ensureFont(fk,x.text);
+    ctx.save(); ctx.globalAlpha=a; ctx.font=fontCss(fk,px); ctx.textAlign='center'; ctx.textBaseline='middle';
     const lines=wrapText(ctx,x.text,W*0.86), lh=px*1.3, total=lh*lines.length;
     const cy= x.pos==='top' ? H*0.1+total/2 : x.pos==='center' ? H/2 : H*0.86-total/2;
     if(x.style==='box'||x.style==='lyric'){
@@ -1836,6 +1863,7 @@ function edTextsUI(){
   w.append(h('span',{class:'sublabel'},'位置'), chipRow(TPOS,x.pos,k=>{ x.pos=k; edTextsUI(); rr(); },'位置'));
   w.append(h('span',{class:'sublabel'},'大きさ'), chipRow(TSIZE,x.size,k=>{ x.size=k; edTextsUI(); rr(); },'大きさ'));
   w.append(h('span',{class:'sublabel'},'デザイン'), chipRow(TSTYLE,x.style,k=>{ x.style=k; edTextsUI(); rr(); },'デザイン'));
+  w.append(h('span',{class:'sublabel'},'フォント'), fontRow(x.font||(x.style==='neon'?'bold':'maru'),k=>{ x.font=k; edTextsUI(); rr(); }));
   box.append(w);
 }
 function edAudioUI(){
@@ -1870,7 +1898,7 @@ async function edExport(){
   rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
   const stopped=new Promise(r=>rec.onstop=r);
   ED.exporting=true; ED.cancel=false; lockSave(true); edOutUI(); $('doneCard').hidden=true; busy4(true,'準備中…',0);
-  ED.pos=0; await edWaitReady(0); edRender(0);
+  ED.pos=0; await loadFontsFor([...ED.texts.map(x=>({text:x.text,font:x.font||(x.style==='neon'?'bold':'maru')})),...LY.lines.map(l=>({text:l.text,font:LY.font}))]); await edWaitReady(0); edRender(0);
   const done=new Promise(r=>{ ED.onDone=r; });
   rec.start(1000); await edPlay(); await done;
   ED.onDone=null; ED.exporting=false;
@@ -1886,23 +1914,22 @@ $('edFiles').addEventListener('change',e=>{ const fs=[...e.target.files]; e.targ
 $('edGrid').onclick=edAutoGrid;
 $('edPlay').onclick=()=> ED.playing?edStop():edPlay();
 $('edSeek').addEventListener('input',e=>edSeekTo(+e.target.value));
-$('edAddText').onclick=()=>{ const t=edNow(); const x={id:ED.nid++,text:'テキストを入力',start:t,end:Math.min(Math.max(t+3,3),Math.max(ED.total,t+3)),pos:'bottom',size:'m',style:'simple'}; ED.texts.push(x); ED.selText=x.id; edTextsUI(); edRender(); const ta=document.querySelector('#edTextBox textarea'); if(ta){ ta.focus(); ta.select(); } };
+$('edAddText').onclick=()=>{ const t=edNow(); const x={id:ED.nid++,text:'テキストを入力',start:t,end:Math.min(Math.max(t+3,3),Math.max(ED.total,t+3)),pos:'bottom',size:'m',style:'simple',font:'maru'}; ED.texts.push(x); ED.selText=x.id; edTextsUI(); edRender(); const ta=document.querySelector('#edTextBox textarea'); if(ta){ ta.focus(); ta.select(); } };
 $('edExport').onclick=edExport;
 $('edCancel').onclick=()=>{ ED.cancel=true; };
 
 
 /* --- lyrics --- */
-const LY={ raw:'', lines:[], style:'lyric', pos:'bottom', size:'m', showNext:true, rec:null };
+const LY={ raw:'', lines:[], style:'lyric', pos:'bottom', size:'m', font:'maru', showNext:true, rec:null };
 const LSTYLE={ lyric:'黒帯', simple:'シンプル', neon:'ネオン', karaoke:'カラオケ（色が変わる）' };
 try{ const sv=JSON.parse(localStorage.getItem('acapella-lyrics')||'null'); if(sv&&Array.isArray(sv.lines)){ Object.assign(LY,sv); LY.rec=null; } }catch(e){}
-function lySave(){ try{ localStorage.setItem('acapella-lyrics',JSON.stringify({raw:LY.raw,lines:LY.lines,style:LY.style,pos:LY.pos,size:LY.size,showNext:LY.showNext})); }catch(e){} }
+function lySave(){ try{ localStorage.setItem('acapella-lyrics',JSON.stringify({raw:LY.raw,lines:LY.lines,style:LY.style,pos:LY.pos,size:LY.size,font:LY.font,showNext:LY.showNext})); }catch(e){} }
 function lyParse(raw){ const texts=raw.split('\n').map(x=>x.trim()).filter(Boolean), old=LY.lines; LY.lines=texts.map((tx,i)=>{ const o=old[i]; return {text:tx,start:o?o.start:null,end:o?o.end:null}; }); LY.raw=raw; }
 function lyEnd(i){ const l=LY.lines[i]; if(!l||l.start==null) return null; if(l.end!=null) return l.end; const n=LY.lines[i+1]; return n&&n.start!=null&&n.start>l.start ? n.start : l.start+4; }
 function lyAt(t){ for(let i=0;i<LY.lines.length;i++){ const l=LY.lines[i]; if(l.start==null) continue; const e=lyEnd(i); if(t>=l.start&&t<e) return i; } return -1; }
-function lyLine(ctx,text,W,cy,px,style,alpha,wipe){
+function lyLine(ctx,text,W,cy,px,style,alpha,wipe,fk){
   ctx.save(); ctx.globalAlpha=alpha;
-  const fam=style==='neon'?'"Dela Gothic One"':'"Zen Maru Gothic"';
-  ctx.font=`${style==='neon'?400:900} ${px}px ${fam}, "Hiragino Sans", sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ensureFont(fk,text); ctx.font=fontCss(fk,px); ctx.textAlign='center'; ctx.textBaseline='middle';
   const lines=wrapText(ctx,text,W*0.88), lh=px*1.28, total=lh*lines.length;
   if(style==='lyric'){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,cy-total/2-px*0.35,W,total+px*0.7); }
   lines.forEach((l,k)=>{
@@ -1920,13 +1947,13 @@ function lyLine(ctx,text,W,cy,px,style,alpha,wipe){
 }
 function drawLyrics(ctx,t,W,H){
   const i=lyAt(t); if(i<0) return;
-  const l=LY.lines[i], e=lyEnd(i), a=Math.max(0,Math.min(1,(t-l.start)/0.15,(e-t)/0.15));
+  const l=LY.lines[i], e=lyEnd(i), a=ED.playing?Math.max(0,Math.min(1,(t-l.start)/0.15,(e-t)/0.15)):1;
   const px=Math.round(Math.min(W,H)*({s:0.05,m:0.068,l:0.09}[LY.size]||0.068));
   const nx=LY.showNext?LY.lines[i+1]:null;
   const base= LY.pos==='top' ? H*0.12 : LY.pos==='center' ? H*0.5 : (nx?H*0.78:H*0.84);
   const wipe= LY.style==='karaoke' ? (t-l.start)/Math.max(0.3,(e-l.start)*0.92) : null;
-  const tot=lyLine(ctx,l.text,W,base,px,LY.style,a,wipe);
-  if(nx) lyLine(ctx,nx.text,W,base+tot/2+px*0.85,Math.round(px*0.68),LY.style==='neon'?'neon':'simple',0.55,null);
+  const tot=lyLine(ctx,l.text,W,base,px,LY.style,a,wipe,LY.font);
+  if(nx) lyLine(ctx,nx.text,W,base+tot/2+px*0.85,Math.round(px*0.68),LY.style==='neon'?'neon':'simple',0.55,null,LY.font);
 }
 function lyUI(){
   const box=$('edLyrics'); if(!box) return; box.textContent='';
@@ -1936,6 +1963,7 @@ function lyUI(){
   box.append(h('div',{class:'ed-box',style:'border-top:0;padding-top:0'},
     ta,
     h('span',{class:'sublabel'},'デザイン'), chipRow(LSTYLE,LY.style,k=>{ LY.style=k; lySave(); lyUI(); rr(); },'歌詞のデザイン'),
+    h('span',{class:'sublabel'},'フォント'), fontRow(LY.font,k=>{ LY.font=k; lySave(); lyUI(); rr(); }),
     h('span',{class:'sublabel'},'位置'), chipRow(TPOS,LY.pos,k=>{ LY.pos=k; lySave(); lyUI(); rr(); },'歌詞の位置'),
     h('span',{class:'sublabel'},'大きさ'), chipRow(TSIZE,LY.size,k=>{ LY.size=k; lySave(); lyUI(); rr(); },'歌詞の大きさ'),
     h('label',{class:'ed-check'},h('input',{type:'checkbox',checked:LY.showNext,on:{change:e=>{ LY.showNext=e.target.checked; lySave(); rr(); }}}),'次の行を小さく表示する'),
