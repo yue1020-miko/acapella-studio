@@ -157,6 +157,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #edPool{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1}
 #edPool video{width:2px;height:2px}
 @media (max-width:440px){.tabs .brand{display:none}.tab{padding:6px 12px}}
+.ly-list{display:flex;flex-direction:column;gap:4px;max-height:380px;overflow-y:auto}
+.ly-row{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px}
+.ly-row.now{background:var(--accent-soft)}
+.ly-row .tx{flex:1;min-width:0;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ly-row .mini{min-height:32px;min-width:40px;padding:2px 8px}
+.ly-rec{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft)}
+.ly-tap{min-height:76px;font-size:1.05rem;width:100%;white-space:normal}
 .mvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mvrow .chip{flex:1 1 160px}
 .nudge{min-height:38px;padding:6px 12px;font-size:.85rem}
@@ -307,7 +314,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <ol>
       <li><b>素材</b>：<span class="kbd">動画を追加</span> でメンバーの動画を選ぶ（まとめて選べます）。スタジオに自分の録音を入れてあれば、それぞれの動画を音に自動で合わせます</li>
       <li><b>タイムライン</b>：動画がシーンとして並びます。シーンをタップして、長さ・分割画面・フィルター・切り替え効果を設定</li>
-      <li><b>テロップ</b>：再生位置に文字を追加。曲名や歌詞を入れられます</li>
+      <li><b>テロップ</b>：再生位置に文字を追加。曲名やメンバー名に</li>
+      <li><b>歌詞</b>：歌詞をまとめて貼り付けて、曲に合わせてタップするだけで表示タイミングが決まります</li>
       <li><b>音</b>：スタジオで仕上げた音と、動画の元の音の大きさを決める</li>
       <li><b>書き出す</b>：画面の形（縦・横・正方形）を選んで書き出し</li>
     </ol>
@@ -317,6 +325,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <li>動画編集で、メンバー全員の動画を追加する</li>
       <li><span class="kbd">全員を並べたシーンを作る</span> を押すと、人数に合わせて2〜6分割の画面ができます</li>
     </ol>
+    <h3>歌詞を入れるには</h3>
+    <ol>
+      <li>⑤歌詞の入力欄に歌詞を貼り付ける。<b>1行がそのまま1回の表示</b>になります（空いている行は無視されます）</li>
+      <li><span class="kbd">タップで合わせる</span> を押すと、最初から再生が始まります</li>
+      <li>各行の歌い出しの瞬間に <span class="kbd">次の行 ▶</span> をタップ。パソコンならスペースキーでもOK</li>
+      <li>間奏で歌詞を消したいときは <span class="kbd">間奏（いまの行を消す）</span></li>
+      <li>あとから、各行の <span class="kbd">−</span> <span class="kbd">＋</span> で0.1秒ずつ微調整できます。全体がずれているときは <span class="kbd">全部 −0.1秒</span> <span class="kbd">全部 ＋0.1秒</span></li>
+    </ol>
+    <p>デザインは「黒帯」「シンプル」「ネオン」「カラオケ（歌に合わせて色が変わる）」から選べます。「次の行を小さく表示する」をオンにすると、次に歌う行も見えるので練習用の動画にも便利です。歌詞はこの端末に自動で保存されます。</p>
     <h3>カット・つなぎ合わせ</h3>
     <ul>
       <li><span class="kbd">✂ 再生位置で分割</span>：シーンを2つに切ります。いらない方は <span class="kbd">削除</span></li>
@@ -380,19 +397,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
   <section class="panel" aria-labelledby="h-ex">
     <h2 id="h-ex"><span class="n">4</span>テロップ</h2>
+    <p class="small muted">曲名やメンバー名など、ひとこと入れたいときに。歌詞は下の⑤にまとめて入れられます。</p>
     <div class="mvrow"><button id="edAddText" type="button" class="primary">＋ 再生位置にテロップを追加</button></div>
     <div class="ed-texts" id="edTexts"></div>
     <div id="edTextBox"></div>
   </section>
 
+  <section class="panel" aria-labelledby="h-ely">
+    <h2 id="h-ely"><span class="n">5</span>歌詞</h2>
+    <div id="edLyrics"></div>
+  </section>
+
   <section class="panel" aria-labelledby="h-ea">
-    <h2 id="h-ea"><span class="n">5</span>音</h2>
+    <h2 id="h-ea"><span class="n">6</span>音</h2>
     <p class="small muted" id="edAudioNote"></p>
     <div id="edAudio"></div>
   </section>
 
   <section class="panel" id="edOut" aria-labelledby="h-eo">
-    <h2 id="h-eo"><span class="n">6</span>書き出す</h2>
+    <h2 id="h-eo"><span class="n">7</span>書き出す</h2>
     <p class="small muted" id="edOutNote"></p>
     <button id="edExport" class="primary" type="button">動画を書き出す</button>
     <div class="busy" id="busy4" hidden><span id="busy4Txt"></span><div class="bar"><span id="busy4Bar"></span></div><button id="edCancel" type="button" style="min-height:34px;padding:4px 12px">中止</button></div>
@@ -1581,6 +1604,7 @@ function edRender(t){
   if(!A) renderScene(ctx,s,t,W,H);
   else { renderScene(offA.getContext('2d'),A,t,W,H); renderScene(offB.getContext('2d'),B,t,W,H); compose(ctx,type,Math.max(0,Math.min(1,p)),W,H); }
   drawTexts(ctx,t,W,H);
+  drawLyrics(ctx,t,W,H);
 }
 
 /* --- audio & playback --- */
@@ -1597,6 +1621,7 @@ function edTime(t){
   $('edTime').textContent=fmt1(t)+' / '+fmt1(ED.total); $('edSeek').max=Math.max(0.01,ED.total); $('edSeek').value=t;
   const cur=ED.scenes.find(s=>t>=s.start&&t<s.end);
   document.querySelectorAll('#edTrack .ed-card[data-id]').forEach(c=>c.classList.toggle('now',!!cur&&+c.dataset.id===cur.id));
+  const li=lyAt(t); document.querySelectorAll('#lyList .ly-row').forEach(r=>r.classList.toggle('now',+r.dataset.i===li));
 }
 function edStopNodes(){ ED.srcs.forEach(n=>{ try{ n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} }); ED.srcs=[]; }
 function edStop(){
@@ -1629,7 +1654,7 @@ function edLoop(){
   if(!ED.playing) return;
   const t=edNow(); edSyncEls(t); edRender(t); edTime(t);
   if(ED.exporting){ busy4(true,'書き出し中… '+fmt(t)+' / '+fmt(ED.total),t/Math.max(0.01,ED.total)); if(ED.cancel){ edStop(); ED.onDone&&ED.onDone(); return; } }
-  if(t>=ED.total-0.01){ const done=ED.onDone; edStop(); ED.pos=0; edTime(0); if(done) done(); return; }
+  if(t>=ED.total-0.01){ const done=ED.onDone; edStop(); ED.pos=0; edTime(0); if(LY.rec) lyRecStop(); if(done) done(); return; }
   requestAnimationFrame(edLoop);
 }
 function edSeekTo(t){ t=Math.max(0,Math.min(ED.total,t)); if(ED.playing){ edStop(); ED.pos=t; edPlay(); } else { ED.pos=t; edSyncEls(t); edRender(t); edTime(t); } }
@@ -1828,7 +1853,7 @@ function edEnter(){
     edSizeApply();
   }
   if(!ED.volTouched){ ED.studioVol=studioReady()?100:0; ED.clipVol=studioReady()?0:100; }
-  edAspectUI(); edMediaUI(); edTrackUI(); edSceneUI(); edTextsUI(); edAudioUI(); edOutUI();
+  edAspectUI(); edMediaUI(); edTrackUI(); edSceneUI(); edTextsUI(); lyUI(); edAudioUI(); edOutUI();
   edSyncEls(ED.pos); edRender(ED.pos); edTime(ED.pos);
 }
 async function edExport(){
@@ -1864,6 +1889,103 @@ $('edSeek').addEventListener('input',e=>edSeekTo(+e.target.value));
 $('edAddText').onclick=()=>{ const t=edNow(); const x={id:ED.nid++,text:'テキストを入力',start:t,end:Math.min(Math.max(t+3,3),Math.max(ED.total,t+3)),pos:'bottom',size:'m',style:'simple'}; ED.texts.push(x); ED.selText=x.id; edTextsUI(); edRender(); const ta=document.querySelector('#edTextBox textarea'); if(ta){ ta.focus(); ta.select(); } };
 $('edExport').onclick=edExport;
 $('edCancel').onclick=()=>{ ED.cancel=true; };
+
+
+/* --- lyrics --- */
+const LY={ raw:'', lines:[], style:'lyric', pos:'bottom', size:'m', showNext:true, rec:null };
+const LSTYLE={ lyric:'黒帯', simple:'シンプル', neon:'ネオン', karaoke:'カラオケ（色が変わる）' };
+try{ const sv=JSON.parse(localStorage.getItem('acapella-lyrics')||'null'); if(sv&&Array.isArray(sv.lines)){ Object.assign(LY,sv); LY.rec=null; } }catch(e){}
+function lySave(){ try{ localStorage.setItem('acapella-lyrics',JSON.stringify({raw:LY.raw,lines:LY.lines,style:LY.style,pos:LY.pos,size:LY.size,showNext:LY.showNext})); }catch(e){} }
+function lyParse(raw){ const texts=raw.split('\n').map(x=>x.trim()).filter(Boolean), old=LY.lines; LY.lines=texts.map((tx,i)=>{ const o=old[i]; return {text:tx,start:o?o.start:null,end:o?o.end:null}; }); LY.raw=raw; }
+function lyEnd(i){ const l=LY.lines[i]; if(!l||l.start==null) return null; if(l.end!=null) return l.end; const n=LY.lines[i+1]; return n&&n.start!=null&&n.start>l.start ? n.start : l.start+4; }
+function lyAt(t){ for(let i=0;i<LY.lines.length;i++){ const l=LY.lines[i]; if(l.start==null) continue; const e=lyEnd(i); if(t>=l.start&&t<e) return i; } return -1; }
+function lyLine(ctx,text,W,cy,px,style,alpha,wipe){
+  ctx.save(); ctx.globalAlpha=alpha;
+  const fam=style==='neon'?'"Dela Gothic One"':'"Zen Maru Gothic"';
+  ctx.font=`${style==='neon'?400:900} ${px}px ${fam}, "Hiragino Sans", sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const lines=wrapText(ctx,text,W*0.88), lh=px*1.28, total=lh*lines.length;
+  if(style==='lyric'){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,cy-total/2-px*0.35,W,total+px*0.7); }
+  lines.forEach((l,k)=>{
+    const y=cy-total/2+lh*(k+0.5);
+    if(style==='neon'){ ctx.fillStyle='#fff'; ctx.shadowColor='#ff5c8a'; ctx.shadowBlur=px*0.6; ctx.fillText(l,W/2,y); ctx.shadowColor='#ffc24b'; ctx.shadowBlur=px*0.25; ctx.fillText(l,W/2,y); ctx.shadowBlur=0; return; }
+    ctx.lineJoin='round'; ctx.lineWidth=px*0.16; ctx.strokeStyle='rgba(0,0,0,.75)';
+    if(style!=='lyric') ctx.strokeText(l,W/2,y);
+    ctx.fillStyle='#fff'; ctx.fillText(l,W/2,y);
+    if(style==='karaoke'&&wipe!=null){
+      const lw=ctx.measureText(l).width, x0=W/2-lw/2, per=1/lines.length, f=Math.max(0,Math.min(1,(wipe-k*per)/per));
+      if(f>0){ ctx.save(); ctx.beginPath(); ctx.rect(x0-px*0.2,y-lh/2,(lw+px*0.4)*f,lh); ctx.clip(); ctx.strokeStyle='#fff'; ctx.strokeText(l,W/2,y); ctx.fillStyle='#ff3f7f'; ctx.fillText(l,W/2,y); ctx.restore(); }
+    }
+  });
+  ctx.restore(); return total;
+}
+function drawLyrics(ctx,t,W,H){
+  const i=lyAt(t); if(i<0) return;
+  const l=LY.lines[i], e=lyEnd(i), a=Math.max(0,Math.min(1,(t-l.start)/0.15,(e-t)/0.15));
+  const px=Math.round(Math.min(W,H)*({s:0.05,m:0.068,l:0.09}[LY.size]||0.068));
+  const nx=LY.showNext?LY.lines[i+1]:null;
+  const base= LY.pos==='top' ? H*0.12 : LY.pos==='center' ? H*0.5 : (nx?H*0.78:H*0.84);
+  const wipe= LY.style==='karaoke' ? (t-l.start)/Math.max(0.3,(e-l.start)*0.92) : null;
+  const tot=lyLine(ctx,l.text,W,base,px,LY.style,a,wipe);
+  if(nx) lyLine(ctx,nx.text,W,base+tot/2+px*0.85,Math.round(px*0.68),LY.style==='neon'?'neon':'simple',0.55,null);
+}
+function lyUI(){
+  const box=$('edLyrics'); if(!box) return; box.textContent='';
+  const rr=()=>{ if(!ED.playing) edRender(); };
+  const ta=h('textarea',{'aria-label':'歌詞',placeholder:'ここに歌詞を貼り付け（1行がそのまま1回の表示になります）',on:{input:e=>{ lyParse(e.target.value); lySave(); lyListUI(); rr(); }}});
+  ta.value=LY.raw; ta.style.minHeight='150px';
+  box.append(h('div',{class:'ed-box',style:'border-top:0;padding-top:0'},
+    ta,
+    h('span',{class:'sublabel'},'デザイン'), chipRow(LSTYLE,LY.style,k=>{ LY.style=k; lySave(); lyUI(); rr(); },'歌詞のデザイン'),
+    h('span',{class:'sublabel'},'位置'), chipRow(TPOS,LY.pos,k=>{ LY.pos=k; lySave(); lyUI(); rr(); },'歌詞の位置'),
+    h('span',{class:'sublabel'},'大きさ'), chipRow(TSIZE,LY.size,k=>{ LY.size=k; lySave(); lyUI(); rr(); },'歌詞の大きさ'),
+    h('label',{class:'ed-check'},h('input',{type:'checkbox',checked:LY.showNext,on:{change:e=>{ LY.showNext=e.target.checked; lySave(); rr(); }}}),'次の行を小さく表示する'),
+    h('span',{class:'sublabel'},'タイミング'),
+    h('p',{class:'small muted',style:'margin:0'},'「タップで合わせる」を押すと最初から再生が始まります。各行の歌い出しに合わせて「次の行」をタップしていくだけです。'),
+    h('div',{class:'mvrow'},
+      h('button',{type:'button',class:'primary',id:'lyRecBtn',on:{click:lyRecStart}},'タップで合わせる'),
+      h('button',{type:'button',class:'mini',on:{click:()=>lyShift(-0.1)}},'全部 −0.1秒'),
+      h('button',{type:'button',class:'mini',on:{click:()=>lyShift(0.1)}},'全部 ＋0.1秒'),
+      h('button',{type:'button',class:'mini',on:{click:()=>{ LY.lines.forEach(l=>{ l.start=null; l.end=null; }); lySave(); lyListUI(); rr(); }}},'タイミングを消す')),
+    h('div',{id:'lyRec',hidden:true}),
+    h('div',{id:'lyList',class:'ly-list'})));
+  lyListUI(); lyRecUI();
+}
+function lyListUI(){
+  const box=document.getElementById('lyList'); if(!box) return; box.textContent='';
+  if(!LY.lines.length){ box.append(h('p',{class:'small muted'},'歌詞を入れると、ここに1行ずつ並びます。')); return; }
+  const cur=lyAt(edNow());
+  LY.lines.forEach((l,i)=>box.append(h('div',{class:'ly-row'+(i===cur?' now':''),'data-i':i},
+    h('button',{type:'button',class:'mini mono',disabled:l.start==null,on:{click:()=>edSeekTo(l.start+0.01)}},l.start==null?'—':fmt1(l.start)),
+    h('button',{type:'button',class:'mini',disabled:l.start==null,'aria-label':(i+1)+'行目を0.1秒早く',on:{click:()=>{ l.start=Math.max(0,l.start-0.1); lySave(); lyListUI(); edRender(); }}},'−'),
+    h('button',{type:'button',class:'mini',disabled:l.start==null,'aria-label':(i+1)+'行目を0.1秒遅く',on:{click:()=>{ l.start+=0.1; lySave(); lyListUI(); edRender(); }}},'＋'),
+    h('span',{class:'tx'},l.text))));
+}
+function lyShift(d){ LY.lines.forEach(l=>{ if(l.start!=null) l.start=Math.max(0,l.start+d); if(l.end!=null) l.end=Math.max(0,l.end+d); }); lySave(); lyListUI(); edRender(); }
+function lyRecStart(){
+  if(!LY.lines.length){ toast('先に歌詞を貼り付けてください'); return; }
+  if(!ED.scenes.length){ toast('先に②で動画を追加してください'); return; }
+  LY.rec={i:0}; edStop(); ED.pos=0; edPlay(); lyRecUI();
+}
+function lyTap(){
+  if(!LY.rec) return; const t=edNow(), r=LY.rec;
+  if(r.i<LY.lines.length){ const l=LY.lines[r.i]; l.start=t; l.end=null; r.i++; }
+  else { LY.lines[r.i-1].end=t; lyRecStop(); return; }
+  lySave(); lyRecUI(); lyListUI();
+}
+function lyGap(){ if(!LY.rec||LY.rec.i===0) return; LY.lines[LY.rec.i-1].end=edNow(); lySave(); lyListUI(); toast('いまの行を消しました'); }
+function lyRecStop(){ if(!LY.rec) return; LY.rec=null; if(ED.playing) edStop(); lySave(); lyRecUI(); lyListUI(); toast('歌詞のタイミングを保存しました'); }
+function lyRecUI(){
+  const box=document.getElementById('lyRec'), btn=document.getElementById('lyRecBtn'); if(!box) return;
+  box.textContent=''; box.hidden=!LY.rec; if(btn) btn.hidden=!!LY.rec; if(!LY.rec) return;
+  const i=LY.rec.i, next=LY.lines[i];
+  box.append(h('div',{class:'ly-rec'},
+    h('span',{class:'small'},next ? (i+1)+'行目の歌い出しでタップ' : '最後の行が終わったらタップ'),
+    h('button',{type:'button',class:'primary ly-tap',on:{click:lyTap}}, next ? '次の行 ▶ '+next.text : '歌詞を消して終わる ■'),
+    h('div',{class:'mvrow'},
+      h('button',{type:'button',class:'mini',disabled:i===0,on:{click:lyGap}},'間奏（いまの行を消す）'),
+      h('button',{type:'button',class:'mini',on:{click:lyRecStop}},'終了'))));
+}
+document.addEventListener('keydown',e=>{ if(LY.rec&&(e.key===' '||e.key==='Enter')&&!(e.target&&/TEXTAREA|INPUT|SELECT/.test(e.target.tagName))){ e.preventDefault(); lyTap(); } });
 
 /* ---------- studio / editor / manual views ---------- */
 (function views(){
