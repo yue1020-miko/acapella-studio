@@ -164,6 +164,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ly-row .mini{min-height:32px;min-width:40px;padding:2px 8px}
 .ly-rec{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--accent);background:var(--accent-soft)}
 .ly-tap{min-height:76px;font-size:1.05rem;width:100%;white-space:normal}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatch{width:32px;height:32px;min-height:32px;border-radius:50%;padding:0;border:2px solid var(--line);flex:none;position:relative;display:inline-block}
+.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 3px var(--accent)}
+.swatch.custom{background:conic-gradient(#ff5c8a,#ffc24b,#7ff0c0,#7fd6ff,#c9a6ff,#ff5c8a);cursor:pointer;overflow:hidden}
+.swatch.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.swatch.def{background:repeating-linear-gradient(45deg,var(--surface) 0 4px,var(--line) 4px 8px)}
+.ly-row .swatch{width:28px;height:28px;min-height:28px}
 .mvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mvrow .chip{flex:1 1 160px}
 .nudge{min-height:38px;padding:6px 12px;font-size:.85rem}
@@ -333,7 +340,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <li>間奏で歌詞を消したいときは <span class="kbd">間奏（いまの行を消す）</span></li>
       <li>あとから、各行の <span class="kbd">−</span> <span class="kbd">＋</span> で0.1秒ずつ微調整できます。全体がずれているときは <span class="kbd">全部 −0.1秒</span> <span class="kbd">全部 ＋0.1秒</span></li>
     </ol>
-    <p>デザインは「黒帯」「シンプル」「ネオン」「カラオケ（歌に合わせて色が変わる）」から選べます。フォントは、丸ゴシック・ゴシック・極太・明朝・ポップ・かわいい・手書き風・筆文字・ドット・立体の10種類から選べます（テロップも同じ10種類）。「次の行を小さく表示する」をオンにすると、次に歌う行も見えるので練習用の動画にも便利です。歌詞はこの端末に自動で保存されます。</p>
+    <p>デザインは「黒帯」「シンプル」「ネオン」「カラオケ（歌に合わせて色が変わる）」から選べます。フォントは、丸ゴシック・ゴシック・極太・明朝・ポップ・かわいい・手書き風・筆文字・ドット・立体の10種類から選べます（テロップも同じ10種類）。文字の色も変えられて、歌詞は<b>行ごとに色を変える</b>こともできます（「行ごとの色」で色を選び、各行の左の丸をタップ）。パートやメンバーごとの色分けに使えます。「次の行を小さく表示する」をオンにすると、次に歌う行も見えるので練習用の動画にも便利です。歌詞はこの端末に自動で保存されます。</p>
     <h3>カット・つなぎ合わせ</h3>
     <ul>
       <li><span class="kbd">✂ 再生位置で分割</span>：シーンを2つに切ります。いらない方は <span class="kbd">削除</span></li>
@@ -1448,6 +1455,18 @@ function ensureFont(k,text){
   if(!fontWaiting.has(key)){ fontWaiting.add(key); document.fonts.load(css,text).then(()=>{ fontWaiting.delete(key); if(!ED.playing) edRender(); }).catch(()=>fontWaiting.delete(key)); }
   return false;
 }
+const COLORS={ '#ffffff':'白', '#ff5c8a':'ピンク', '#ffc24b':'ゴールド', '#7fd6ff':'水色', '#7ff0c0':'ミント', '#c9a6ff':'ラベンダー', '#ff4b4b':'赤', '#1a0f24':'黒' };
+function lum(c){ const m=/^#?([0-9a-f]{6})$/i.exec(c||''); if(!m) return 1; const n=parseInt(m[1],16); return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255; }
+const strokeFor=c=> lum(c)<0.35 ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.75)';
+function colorRow(cur,onPick,label,defLabel){
+  const row=h('div',{class:'swatches',role:'group','aria-label':label||'色'});
+  if(defLabel) row.append(h('button',{type:'button',class:'swatch def',title:defLabel,'aria-label':defLabel,'aria-pressed':String(cur==null),on:{click:()=>onPick(null)}}));
+  for(const [c,name] of Object.entries(COLORS)) row.append(h('button',{type:'button',class:'swatch',title:name,'aria-label':name,'aria-pressed':String(cur===c),style:'background:'+c,on:{click:()=>onPick(c)}}));
+  const custom=cur&&!COLORS[cur];
+  const inp=h('input',{type:'color','aria-label':'好きな色を選ぶ',on:{change:e=>onPick(e.target.value)}}); inp.value=custom?cur:'#ffffff';
+  row.append(h('label',{class:'swatch custom',title:'好きな色','aria-pressed':String(!!custom),style:custom?'box-shadow:0 0 0 3px var(--accent);border-color:var(--ink)':null},inp));
+  return row;
+}
 async function loadFontsFor(items){ try{ await Promise.all(items.filter(x=>x.text).map(x=>document.fonts.load(fontCss(x.font,40),x.text))); }catch(e){} }
 function fontRow(cur,onPick){
   return h('div',{class:'presets',role:'group','aria-label':'フォント'},
@@ -1607,9 +1626,10 @@ function drawTexts(ctx,t,W,H){
     }
     lines.forEach((l,k)=>{
       const y=cy-total/2+lh*(k+0.5);
-      if(x.style==='neon'){ ctx.fillStyle='#fff'; ctx.shadowColor='#ff5c8a'; ctx.shadowBlur=px*0.6; ctx.fillText(l,W/2,y); ctx.shadowColor='#ffc24b'; ctx.shadowBlur=px*0.25; ctx.fillText(l,W/2,y); ctx.shadowBlur=0; }
-      else if(x.style==='simple'){ ctx.lineJoin='round'; ctx.lineWidth=px*0.16; ctx.strokeStyle='rgba(0,0,0,.75)'; ctx.strokeText(l,W/2,y); ctx.fillStyle='#fff'; ctx.fillText(l,W/2,y); }
-      else { ctx.fillStyle= x.style==='box' ? '#1a0f24' : '#fff'; ctx.fillText(l,W/2,y); }
+      const col=x.color||(x.style==='box'?'#1a0f24':'#ffffff');
+      if(x.style==='neon'){ ctx.fillStyle=col; ctx.shadowColor='#ff5c8a'; ctx.shadowBlur=px*0.6; ctx.fillText(l,W/2,y); ctx.shadowColor='#ffc24b'; ctx.shadowBlur=px*0.25; ctx.fillText(l,W/2,y); ctx.shadowBlur=0; }
+      else if(x.style==='simple'){ ctx.lineJoin='round'; ctx.lineWidth=px*0.16; ctx.strokeStyle=strokeFor(col); ctx.strokeText(l,W/2,y); ctx.fillStyle=col; ctx.fillText(l,W/2,y); }
+      else { ctx.fillStyle=col; ctx.fillText(l,W/2,y); }
     });
     ctx.restore();
   }
@@ -1864,6 +1884,7 @@ function edTextsUI(){
   w.append(h('span',{class:'sublabel'},'大きさ'), chipRow(TSIZE,x.size,k=>{ x.size=k; edTextsUI(); rr(); },'大きさ'));
   w.append(h('span',{class:'sublabel'},'デザイン'), chipRow(TSTYLE,x.style,k=>{ x.style=k; edTextsUI(); rr(); },'デザイン'));
   w.append(h('span',{class:'sublabel'},'フォント'), fontRow(x.font||(x.style==='neon'?'bold':'maru'),k=>{ x.font=k; edTextsUI(); rr(); }));
+  w.append(h('span',{class:'sublabel'},'文字の色'), colorRow(x.color||(x.style==='box'?'#1a0f24':'#ffffff'),c=>{ x.color=c; edTextsUI(); rr(); },'文字の色'));
   box.append(w);
 }
 function edAudioUI(){
@@ -1920,27 +1941,28 @@ $('edCancel').onclick=()=>{ ED.cancel=true; };
 
 
 /* --- lyrics --- */
-const LY={ raw:'', lines:[], style:'lyric', pos:'bottom', size:'m', font:'maru', showNext:true, rec:null };
+const LY={ raw:'', lines:[], style:'lyric', pos:'bottom', size:'m', font:'maru', color:'#ffffff', hi:'#ff3f7f', pen:'#7fd6ff', showNext:true, rec:null };
 const LSTYLE={ lyric:'黒帯', simple:'シンプル', neon:'ネオン', karaoke:'カラオケ（色が変わる）' };
 try{ const sv=JSON.parse(localStorage.getItem('acapella-lyrics')||'null'); if(sv&&Array.isArray(sv.lines)){ Object.assign(LY,sv); LY.rec=null; } }catch(e){}
-function lySave(){ try{ localStorage.setItem('acapella-lyrics',JSON.stringify({raw:LY.raw,lines:LY.lines,style:LY.style,pos:LY.pos,size:LY.size,font:LY.font,showNext:LY.showNext})); }catch(e){} }
-function lyParse(raw){ const texts=raw.split('\n').map(x=>x.trim()).filter(Boolean), old=LY.lines; LY.lines=texts.map((tx,i)=>{ const o=old[i]; return {text:tx,start:o?o.start:null,end:o?o.end:null}; }); LY.raw=raw; }
+function lySave(){ try{ localStorage.setItem('acapella-lyrics',JSON.stringify({raw:LY.raw,lines:LY.lines,style:LY.style,pos:LY.pos,size:LY.size,font:LY.font,color:LY.color,hi:LY.hi,showNext:LY.showNext})); }catch(e){} }
+function lyParse(raw){ const texts=raw.split('\n').map(x=>x.trim()).filter(Boolean), old=LY.lines; LY.lines=texts.map((tx,i)=>{ const o=old[i]; return {text:tx,start:o?o.start:null,end:o?o.end:null,color:o?o.color||null:null}; }); LY.raw=raw; }
 function lyEnd(i){ const l=LY.lines[i]; if(!l||l.start==null) return null; if(l.end!=null) return l.end; const n=LY.lines[i+1]; return n&&n.start!=null&&n.start>l.start ? n.start : l.start+4; }
 function lyAt(t){ for(let i=0;i<LY.lines.length;i++){ const l=LY.lines[i]; if(l.start==null) continue; const e=lyEnd(i); if(t>=l.start&&t<e) return i; } return -1; }
-function lyLine(ctx,text,W,cy,px,style,alpha,wipe,fk){
+function lyLine(ctx,text,W,cy,px,style,alpha,wipe,fk,col,hi){
+  col=col||'#ffffff'; hi=hi||'#ff3f7f';
   ctx.save(); ctx.globalAlpha=alpha;
   ensureFont(fk,text); ctx.font=fontCss(fk,px); ctx.textAlign='center'; ctx.textBaseline='middle';
   const lines=wrapText(ctx,text,W*0.88), lh=px*1.28, total=lh*lines.length;
   if(style==='lyric'){ ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,cy-total/2-px*0.35,W,total+px*0.7); }
   lines.forEach((l,k)=>{
     const y=cy-total/2+lh*(k+0.5);
-    if(style==='neon'){ ctx.fillStyle='#fff'; ctx.shadowColor='#ff5c8a'; ctx.shadowBlur=px*0.6; ctx.fillText(l,W/2,y); ctx.shadowColor='#ffc24b'; ctx.shadowBlur=px*0.25; ctx.fillText(l,W/2,y); ctx.shadowBlur=0; return; }
-    ctx.lineJoin='round'; ctx.lineWidth=px*0.16; ctx.strokeStyle='rgba(0,0,0,.75)';
-    if(style!=='lyric') ctx.strokeText(l,W/2,y);
-    ctx.fillStyle='#fff'; ctx.fillText(l,W/2,y);
+    if(style==='neon'){ ctx.fillStyle=col; ctx.shadowColor='#ff5c8a'; ctx.shadowBlur=px*0.6; ctx.fillText(l,W/2,y); ctx.shadowColor='#ffc24b'; ctx.shadowBlur=px*0.25; ctx.fillText(l,W/2,y); ctx.shadowBlur=0; return; }
+    ctx.lineJoin='round'; ctx.lineWidth=px*0.16; ctx.strokeStyle=strokeFor(col);
+    if(style!=='lyric'||lum(col)<0.35) ctx.strokeText(l,W/2,y);
+    ctx.fillStyle=col; ctx.fillText(l,W/2,y);
     if(style==='karaoke'&&wipe!=null){
       const lw=ctx.measureText(l).width, x0=W/2-lw/2, per=1/lines.length, f=Math.max(0,Math.min(1,(wipe-k*per)/per));
-      if(f>0){ ctx.save(); ctx.beginPath(); ctx.rect(x0-px*0.2,y-lh/2,(lw+px*0.4)*f,lh); ctx.clip(); ctx.strokeStyle='#fff'; ctx.strokeText(l,W/2,y); ctx.fillStyle='#ff3f7f'; ctx.fillText(l,W/2,y); ctx.restore(); }
+      if(f>0){ ctx.save(); ctx.beginPath(); ctx.rect(x0-px*0.2,y-lh/2,(lw+px*0.4)*f,lh); ctx.clip(); ctx.strokeStyle=strokeFor(hi)==='rgba(0,0,0,.75)'?'#fff':'#000'; ctx.strokeText(l,W/2,y); ctx.fillStyle=hi; ctx.fillText(l,W/2,y); ctx.restore(); }
     }
   });
   ctx.restore(); return total;
@@ -1952,8 +1974,8 @@ function drawLyrics(ctx,t,W,H){
   const nx=LY.showNext?LY.lines[i+1]:null;
   const base= LY.pos==='top' ? H*0.12 : LY.pos==='center' ? H*0.5 : (nx?H*0.78:H*0.84);
   const wipe= LY.style==='karaoke' ? (t-l.start)/Math.max(0.3,(e-l.start)*0.92) : null;
-  const tot=lyLine(ctx,l.text,W,base,px,LY.style,a,wipe,LY.font);
-  if(nx) lyLine(ctx,nx.text,W,base+tot/2+px*0.85,Math.round(px*0.68),LY.style==='neon'?'neon':'simple',0.55,null,LY.font);
+  const tot=lyLine(ctx,l.text,W,base,px,LY.style,a,wipe,LY.font,l.color||LY.color,LY.hi);
+  if(nx) lyLine(ctx,nx.text,W,base+tot/2+px*0.85,Math.round(px*0.68),LY.style==='neon'?'neon':'simple',0.55,null,LY.font,nx.color||LY.color,LY.hi);
 }
 function lyUI(){
   const box=$('edLyrics'); if(!box) return; box.textContent='';
@@ -1964,6 +1986,9 @@ function lyUI(){
     ta,
     h('span',{class:'sublabel'},'デザイン'), chipRow(LSTYLE,LY.style,k=>{ LY.style=k; lySave(); lyUI(); rr(); },'歌詞のデザイン'),
     h('span',{class:'sublabel'},'フォント'), fontRow(LY.font,k=>{ LY.font=k; lySave(); lyUI(); rr(); }),
+    h('span',{class:'sublabel'},'文字の色（全体）'), colorRow(LY.color,c=>{ LY.color=c; lySave(); lyUI(); rr(); },'歌詞全体の色'),
+    LY.style==='karaoke'?h('span',{class:'sublabel'},'歌った部分の色'):null,
+    LY.style==='karaoke'?colorRow(LY.hi,c=>{ LY.hi=c; lySave(); lyUI(); rr(); },'歌った部分の色'):null,
     h('span',{class:'sublabel'},'位置'), chipRow(TPOS,LY.pos,k=>{ LY.pos=k; lySave(); lyUI(); rr(); },'歌詞の位置'),
     h('span',{class:'sublabel'},'大きさ'), chipRow(TSIZE,LY.size,k=>{ LY.size=k; lySave(); lyUI(); rr(); },'歌詞の大きさ'),
     h('label',{class:'ed-check'},h('input',{type:'checkbox',checked:LY.showNext,on:{change:e=>{ LY.showNext=e.target.checked; lySave(); rr(); }}}),'次の行を小さく表示する'),
@@ -1975,6 +2000,9 @@ function lyUI(){
       h('button',{type:'button',class:'mini',on:{click:()=>lyShift(0.1)}},'全部 ＋0.1秒'),
       h('button',{type:'button',class:'mini',on:{click:()=>{ LY.lines.forEach(l=>{ l.start=null; l.end=null; }); lySave(); lyListUI(); rr(); }}},'タイミングを消す')),
     h('div',{id:'lyRec',hidden:true}),
+    h('span',{class:'sublabel'},'行ごとの色'),
+    h('p',{class:'small muted',style:'margin:0'},'色を選んでから、下の各行の左にある丸をタップすると、その行だけ色が変わります。パートごとの色分けに。もう一度タップすると全体の色に戻ります。'),
+    colorRow(LY.pen,c=>{ LY.pen=c; lyUI(); },'行に塗る色','全体の色に戻す'),
     h('div',{id:'lyList',class:'ly-list'})));
   lyListUI(); lyRecUI();
 }
@@ -1983,6 +2011,7 @@ function lyListUI(){
   if(!LY.lines.length){ box.append(h('p',{class:'small muted'},'歌詞を入れると、ここに1行ずつ並びます。')); return; }
   const cur=lyAt(edNow());
   LY.lines.forEach((l,i)=>box.append(h('div',{class:'ly-row'+(i===cur?' now':''),'data-i':i},
+    h('button',{type:'button',class:'swatch'+(l.color?'':' def'),'aria-label':(i+1)+'行目の色を変える',title:'この行の色',style:l.color?'background:'+l.color:null,on:{click:()=>{ l.color= (LY.pen==null||l.color===LY.pen) ? null : LY.pen; lySave(); lyListUI(); edRender(); }}}),
     h('button',{type:'button',class:'mini mono',disabled:l.start==null,on:{click:()=>edSeekTo(l.start+0.01)}},l.start==null?'—':fmt1(l.start)),
     h('button',{type:'button',class:'mini',disabled:l.start==null,'aria-label':(i+1)+'行目を0.1秒早く',on:{click:()=>{ l.start=Math.max(0,l.start-0.1); lySave(); lyListUI(); edRender(); }}},'−'),
     h('button',{type:'button',class:'mini',disabled:l.start==null,'aria-label':(i+1)+'行目を0.1秒遅く',on:{click:()=>{ l.start+=0.1; lySave(); lyListUI(); edRender(); }}},'＋'),
