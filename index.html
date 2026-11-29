@@ -171,6 +171,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .swatch.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .swatch.def{background:repeating-linear-gradient(45deg,var(--surface) 0 4px,var(--line) 4px 8px)}
 .ly-row .swatch{width:28px;height:28px;min-height:28px}
+.showcase-bar{font-size:.78rem;line-height:1.5;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent)}
+section.panel.locked{position:relative}
+.shield{position:absolute;inset:0;background:transparent;border:0;border-radius:var(--r);min-height:0;padding:0;cursor:not-allowed;z-index:3}
+.shield:hover{border:0}
+.showcase .manual section{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 170px)}
 .mvrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mvrow .chip{flex:1 1 160px}
 .nudge{min-height:38px;padding:6px 12px;font-size:.85rem}
@@ -962,7 +967,7 @@ function toMono(buf){ const L=buf.length, out=new Float32Array(L), C=buf.numberO
 function peakOf(a){ let m=0; for(let i=0;i<a.length;i++){ const v=Math.abs(a[i]); if(v>m) m=v; } return m; }
 
 async function loadFile(file){
-  if(!file) return;
+  if(!file||SHOWCASE) return;
   pause(); S.offset=0;
   ensureCtx();
   S.busy=true; updUI(); busy(true,'読み込み中…',0.05);
@@ -1738,6 +1743,7 @@ async function edSyncMedia(m,quiet){
   edMediaUI(); edChanged(true);
 }
 async function edAddFiles(files){
+  if(SHOWCASE) return;
   for(const f of files){
     const m={ id:ED.nid++, name:f.name.replace(/\.[^.]+$/,'')||'動画', file:f, url:URL.createObjectURL(f), dur:0, w:0, h:0, sync:null, abuf:null, status:'読み込み中…' };
     ED.media.push(m); edMediaUI();
@@ -2072,6 +2078,19 @@ document.addEventListener('keydown',e=>{ if(LY.rec&&(e.key===' '||e.key==='Enter
   let raf=0; window.addEventListener('scroll',()=>{ if(!raf) raf=requestAnimationFrame(()=>{ raf=0; mark(); }); },{passive:true});
   show();
 })();
+
+/* ---------- view-only showcase on the public site ---------- */
+const SHOWCASE=/\.github\.io$/i.test(location.hostname)||/[?&]showcase\b/.test(location.search);
+if(SHOWCASE){
+  document.documentElement.classList.add('showcase');
+  document.querySelector('.topbar-in').append(h('div',{class:'showcase-bar',role:'note'},'この公開ページは作品紹介用の見本です。画面と機能の紹介のみで、録音の読み込み・編集・保存はできません。'));
+  document.querySelectorAll('#viewStudio section.panel, #viewEdit section.panel').forEach(p=>{
+    [...p.children].forEach(c=>{ c.inert=true; });
+    p.classList.add('locked');
+    p.append(h('button',{type:'button',class:'shield','aria-label':'見本ページのため操作できません',on:{click:()=>toast('見本ページのため、操作はできません')}}));
+  });
+  ['drop','dragover'].forEach(t=>document.addEventListener(t,e=>{ e.preventDefault(); e.stopPropagation(); },true));
+}
 
 /* ---------- boot ---------- */
 syncControls(); updUI(); draw();
