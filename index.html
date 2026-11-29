@@ -2080,7 +2080,7 @@ document.addEventListener('keydown',e=>{ if(LY.rec&&(e.key===' '||e.key==='Enter
 })();
 
 /* ---------- view-only showcase on the public site ---------- */
-const SHOWCASE=/\.github\.io$/i.test(location.hostname)||/[?&]showcase\b/.test(location.search);
+const SHOWCASE=/\/sample(\/|\/index\.html)?$/i.test(location.pathname)||/[?&]showcase\b/.test(location.search);
 if(SHOWCASE){
   document.documentElement.classList.add('showcase');
   document.querySelector('.topbar-in').append(h('div',{class:'showcase-bar',role:'note'},'この公開ページは作品紹介用の見本です。画面と機能の紹介のみで、録音の読み込み・編集・保存はできません。'));
