@@ -899,7 +899,32 @@ async function decodeViaADTS(file,onProg){
 const be32=n=>[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255], be16=n=>[(n>>8)&255,n&255], S4=s=>[...s].map(c=>c.charCodeAt(0));
 function box(type,...parts){ const arrs=parts.map(p=>p instanceof Uint8Array?p:new Uint8Array(p)); let len=8; arrs.forEach(a=>len+=a.length); const out=new Uint8Array(len); out.set(be32(len),0); out.set(S4(type),4); let o=8; arrs.forEach(a=>{ out.set(a,o); o+=a.length; }); return out; }
 const fullBox=(type,ver,flags,...parts)=>box(type,[ver,(flags>>16)&255,(flags>>8)&255,flags&255],...parts);
+// Encode, then decode a short piece back to make sure the encoder really produced sound
+// (some phone browsers return silent AAC for one sample layout but not the other).
 async function encodeAAC(L,R,sr){
+  let pk=0, at=0; for(let i=0;i<L.length;i+=7){ const v=Math.abs(L[i])+Math.abs(R[i]); if(v>pk){ pk=v; at=i; } }
+  for(const layout of ['f32-planar','f32']){
+    const enc=await encodeAACRaw(L,R,sr,layout); if(!enc) return null;
+    if(pk<0.002) return enc;
+    try{ const k=Math.floor((at+enc.priming)/1024), a=Math.max(0,k-40), b=Math.min(enc.frames.length,k+40);
+      const buf=await decodeBytes(adtsOf(enc.frames.slice(a,b),enc.asc).buffer);
+      let q=0; for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(v>q) q=v; } }
+      if(q>pk*0.5*0.1) return enc;
+      console.warn('aac check: silent output with',layout,q,pk);
+    }catch(e){ console.warn('aac check',e); return enc; }
+  }
+  return null;
+}
+function adtsOf(frames,asc){
+  let aot=2, sfi=3, ch=2; if(asc&&asc.length>=2){ aot=asc[0]>>3; sfi=((asc[0]&7)<<1)|(asc[1]>>7); ch=((asc[1]>>3)&15)||2; }
+  const prof=(aot>=1&&aot<=4)?aot:2; if(sfi>12) sfi=3;
+  let total=0; for(const f of frames) total+=f.length+7; const out=new Uint8Array(total); let o=0;
+  for(const f of frames){ const fl=f.length+7;
+    out[o]=0xFF; out[o+1]=0xF1; out[o+2]=((prof-1)<<6)|(sfi<<2)|(ch>>2); out[o+3]=((ch&3)<<6)|(fl>>11); out[o+4]=(fl>>3)&0xFF; out[o+5]=((fl&7)<<5)|0x1F; out[o+6]=0xFC;
+    out.set(f,o+7); o+=fl; }
+  return out;
+}
+async function encodeAACRaw(L,R,sr,layout){
   if(!window.AudioEncoder||!window.AudioData) return null;
   const cfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:2,bitrate:256000};
   try{ const s=await AudioEncoder.isConfigSupported(cfg); if(!s||!s.supported) return null; }catch(e){ return null; }
@@ -909,8 +934,9 @@ async function encodeAAC(L,R,sr){
     error:e=>{ err=e; }});
   enc.configure(cfg);
   const N=L.length, step=4096;
-  for(let i=0;i<N;i+=step){ const n=Math.min(step,N-i), data=new Float32Array(n*2); data.set(L.subarray(i,i+n),0); data.set(R.subarray(i,i+n),n);
-    const ad=new AudioData({format:'f32-planar',sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/sr*1e6),data}); enc.encode(ad); ad.close();
+  for(let i=0;i<N;i+=step){ const n=Math.min(step,N-i), data=new Float32Array(n*2);
+    if(layout==='f32'){ for(let j=0;j<n;j++){ data[2*j]=L[i+j]; data[2*j+1]=R[i+j]; } } else { data.set(L.subarray(i,i+n),0); data.set(R.subarray(i,i+n),n); }
+    const ad=new AudioData({format:layout,sampleRate:sr,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/sr*1e6),data}); enc.encode(ad); ad.close();
     if(enc.encodeQueueSize>16) await new Promise(r=>setTimeout(r,0)); }
   await enc.flush(); enc.close();
   if(err||!frames.length) return null;
@@ -1205,18 +1231,18 @@ let cancelFlag=false;
 $('cancelRec').onclick=()=>{ cancelFlag=true; };
 
 async function recordRealtime(withVideo){
-  const C=window.AudioContext||window.webkitAudioContext;
-  let ac; try{ ac=new C({sampleRate:SR}); }catch(e){ ac=new C(); }
-  ac.resume();
+  // Use the page's audio context: it was started by a tap, so iPhone lets it make sound.
+  // (A new context created here, after waiting, stays muted on iPhone and records silence.)
+  const ac=ensureCtx(); if(ac.state!=='running'){ try{ await ac.resume(); }catch(e){} }
   pause();
   const mime=withVideo
     ? pickMime(['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'])
     : pickMime(['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm']);
-  if(!mime){ ac.close(); toast('このブラウザは動画・音声の書き出しに対応していません。WAVで保存してください'); return; }
+  if(!mime){ toast('このブラウザは動画・音声の書き出しに対応していません。WAVで保存してください'); return; }
   const ext=/mp4/.test(mime)?'mp4':'webm';
   lockSave(true); cancelFlag=false; $('cancelRec').hidden=false;
   busy2(true,'仕上げを書き出し中…',0.02); await tick();
-  let v=null;
+  let v=null, dest=null;
   try{
     if(withVideo){
       v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='auto'; v.src=S.videoURL;
@@ -1224,8 +1250,8 @@ async function recordRealtime(withVideo){
     }
     const dur=withVideo? v.duration : null;
     const r=await renderFinal(withVideo && isFinite(dur)? dur : null);
-    const fb=ac.createBuffer(2,r.length,ac.sampleRate===SR?SR:SR); fb.getChannelData(0).set(r.L); fb.getChannelData(1).set(r.R);
-    const dest=ac.createMediaStreamDestination();
+    const fb=ac.createBuffer(2,r.length,SR); fb.getChannelData(0).set(r.L); fb.getChannelData(1).set(r.R);
+    dest=ac.createMediaStreamDestination();
     const src=ac.createBufferSource(); src.buffer=fb; src.connect(dest);
     let stream, cvs, g2;
     if(withVideo){
@@ -1255,11 +1281,12 @@ async function recordRealtime(withVideo){
     if(cancelFlag){ toast('書き出しを中止しました'); }
     else { busy2(true,'仕上げています…',1); const blob=new Blob(chunks,{type:mime.split(';')[0]}); busy2(false); await saveBlob(outName(ext), blob, withVideo?'video':'audio'); }
   }catch(e){ console.error(e); toast('書き出しに失敗しました。WAVでの保存を試してください'); }
-  busy2(false); ac.close().catch(()=>{}); if(v){ v.removeAttribute('src'); v.load(); }
+  busy2(false); try{ dest&&dest.disconnect(); }catch(e){} if(v){ v.removeAttribute('src'); v.load(); }
   lockSave(false);
 }
 $('saveVideo').onclick=async()=>{
   if(!S.file) return;
+  ensureCtx().resume().catch(()=>{}); // unlock sound while the tap is fresh
   lockSave(true); $('cancelRec').hidden=true; busy2(true,'仕上げを書き出し中…',0.15); await tick();
   let blob=null;
   try{
@@ -1288,6 +1315,7 @@ function buildAudioMp4(enc,sr){
   return new Blob([ftyp,new Uint8Array([...be32(8+total),...S4('mdat')]),...enc.frames,box('moov',mvhd,trak)],{type:'audio/mp4'});
 }
 $('saveAudio').onclick=async()=>{
+  ensureCtx().resume().catch(()=>{}); // unlock sound while the tap is fresh
   lockSave(true); $('cancelRec').hidden=true; $('doneCard').hidden=true; busy2(true,'仕上げを書き出し中…',0.2); await tick();
   let blob=null;
   try{
